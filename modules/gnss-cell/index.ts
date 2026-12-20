@@ -1,0 +1,17 @@
+import { NativeModule, requireOptionalNativeModule } from 'expo';
+import type { CellEvent, GnssEvent } from './types';
+
+export * from './types';
+
+type Events = {
+  onGnss: (e: GnssEvent) => void;
+  onCells: (e: CellEvent) => void;
+};
+
+declare class GnssCellModule extends NativeModule<Events> {
+  isGpsEnabled(): boolean;
+  setCellInterval(ms: number): void;
+}
+
+/** Null on iOS / web, where the OS doesn't expose this data. */
+export default requireOptionalNativeModule<GnssCellModule>('GnssCell');

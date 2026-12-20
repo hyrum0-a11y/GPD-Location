@@ -1,0 +1,7 @@
+{
+  "name": "gnss-cell",
+  "version": "0.1.0",
+  "description": "Reads raw GNSS satellite status and cell tower info on Android",
+  "main": "index.ts",
+  "private": true
+}
