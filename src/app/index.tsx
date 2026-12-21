@@ -1,24 +1,18 @@
-import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Gate } from '../components/Gate';
-import { Banner, Button, colors } from '../components/ui';
+import { UpdateCard, useUpdateCheck } from '../components/UpdateCard';
+import { Banner, colors } from '../components/ui';
 import { formatDistance, distanceFromTA, sortTowers, TECH_NAMES } from '../lib/cells';
 import { useCells, useGnss, usePermission } from '../lib/sensors';
-import { BUILD_NUMBER, checkForUpdate, installUpdate, type Update } from '../lib/update';
 
 export default function Home() {
   const insets = useSafeAreaInsets();
   const [permitted, request] = usePermission();
   const gnss = useGnss(!!permitted);
   const cells = useCells(!!permitted);
-  const [update, setUpdate] = useState<Update | null>(null);
-  const [progress, setProgress] = useState<number | null>(null);
-
-  useEffect(() => {
-    checkForUpdate().then(setUpdate);
-  }, []);
+  const updates = useUpdateCheck();
 
   const sats = gnss.satellites ?? [];
   const used = sats.filter((s) => s.usedInFix).length;
@@ -28,23 +22,8 @@ export default function Home() {
 
   return (
     <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: insets.top + 12, flexGrow: 1 }]}>
-      {update && (
-        <Banner
-          tone="good"
-          title={`Update available · build ${update.build}`}
-          body="Downloads inside the app, then Android asks to install. The first time, allow GPD Location to install apps."
-        >
-          <Button
-            label={progress === null ? '⬇ Download & install' : `Downloading… ${Math.round(progress * 100)}%`}
-            color={colors.good}
-            disabled={progress !== null}
-            onPress={async () => {
-              setProgress(0);
-              await installUpdate(update, setProgress);
-              setProgress(null);
-            }}
-          />
-        </Banner>
+      {updates.check?.kind === 'available' && (
+        <UpdateCard check={updates.check} checking={updates.checking} onCheck={updates.run} />
       )}
 
       <View style={styles.hero}>
@@ -84,7 +63,11 @@ export default function Home() {
         )}
       </Gate>
 
-      <Text style={styles.footer}>{BUILD_NUMBER ? `Build ${BUILD_NUMBER}` : 'Development build'}</Text>
+      {updates.check?.kind !== 'available' && (
+        <View style={styles.footer}>
+          <UpdateCard check={updates.check} checking={updates.checking} onCheck={updates.run} />
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -133,5 +116,5 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   guideIcon: { fontSize: 26 },
-  footer: { marginTop: 'auto', textAlign: 'center', color: colors.muted, fontSize: 12 },
+  footer: { marginTop: 'auto' },
 });
