@@ -58,6 +58,12 @@ export const GLOSSARY: Record<Topic, { title: string; intro: string; terms: Term
         what: 'The compass direction to the satellite. 0° is north, 90° east, 180° south, 270° west.',
       },
       {
+        term: 'km',
+        aka: 'Distance',
+        what: 'How far away the satellite is, in thousands of km (20.4k = 20,400 km). It is worked out from the height of the satellite\'s orbit and how high it sits in your sky, so it is accurate to about 1–2%.',
+        read: 'A satellite straight overhead is as far away as its orbit is high: about 20,200 km for GPS, 19,100 km for GLONASS, 23,200 km for Galileo, and 35,800 km for geostationary ones (some BeiDou, QZSS, NavIC and SBAS). Near the horizon it is about 25% farther. Radio takes about 67 ms to cover 20,000 km.',
+      },
+      {
         term: 'Used in fix',
         what: 'Whether the phone is using this satellite to calculate your position. Used satellites are bold in the list and filled dots on the sky plot.',
         read: 'Four satellites is the minimum for a 3D fix. 10 or more, spread across the sky, gives a solid fix.',
@@ -192,6 +198,11 @@ export const GLOSSARY: Record<Topic, { title: string; intro: string; terms: Term
         aka: 'Timing advance',
         what: 'A rough distance to the serving tower, worked out from how early the network tells your phone to transmit. It is usually shown only for the serving cell.',
         read: 'LTE steps are about 78 m and GSM steps about 550 m, so treat it as a rough figure. Reflections can make it read longer than the straight-line distance.',
+      },
+      {
+        term: 'Tower location',
+        what: 'Where the cell is, as distance and compass direction from you. Your phone only knows cell IDs, so the app looks each ID up in OpenCelliD, a free crowd-sourced database (add a token in Settings). The radar at the top shows the same towers around you, north up.',
+        read: 'Database positions are averaged from where people\'s phones heard the cell, so they are often a few hundred metres off and can sit between you and the real tower. The ± figure is how spread out those reports were. Cells with the same position are sectors on one tower.',
       },
       {
         term: 'Bandwidth',

@@ -4,7 +4,7 @@ import { Gate } from '../components/Gate';
 import { ProgressBar } from '../components/ProgressBar';
 import { SkyPlot } from '../components/SkyPlot';
 import { Card, colors, mono, Reading, SectionTitle, signalColor } from '../components/ui';
-import { bandName, cn0Fraction, CONSTELLATIONS, countByConstellation, satKey, sortSatellites } from '../lib/gnss';
+import { bandName, cn0Fraction, CONSTELLATIONS, countByConstellation, formatThousandsKm, satelliteDistanceKm, satKey, sortSatellites } from '../lib/gnss';
 import { useGnss, usePermission } from '../lib/sensors';
 
 export default function Satellites() {
@@ -13,6 +13,10 @@ export default function Satellites() {
   const { width } = useWindowDimensions();
   const sats = sortSatellites(gnss.satellites ?? []);
   const fix = gnss.fix;
+  const nearest = sats
+    .map((s) => ({ s, km: satelliteDistanceKm(s) }))
+    .filter((x): x is { s: Satellite; km: number } => x.km != null)
+    .sort((a, b) => a.km - b.km)[0];
 
   return (
     <Gate permitted={permitted} onRequest={request}>
@@ -51,16 +55,22 @@ export default function Satellites() {
                 ))}
               </View>
               <Text style={styles.muted}>Filled = used in fix. Count = used / seen.</Text>
+              {nearest && (
+                <Text style={styles.muted}>
+                  Nearest: {CONSTELLATIONS[nearest.s.constellation].short} {nearest.s.svid} at ≈{Math.round(nearest.km).toLocaleString()} km. Distances are estimated from orbit height and elevation (k = 1,000 km).
+                </Text>
+              )}
             </Card>
 
             <SectionTitle>{sats.length} signals</SectionTitle>
             <View style={styles.header}>
-              <Text style={[styles.h, { width: 62 }]}>System</Text>
+              <Text style={[styles.h, { width: 56 }]}>System</Text>
               <Text style={[styles.h, { width: 34 }]}>ID</Text>
               <Text style={[styles.h, { width: 42 }]}>Band</Text>
               <Text style={[styles.h, { flex: 1 }]}>C/N0 dB-Hz</Text>
               <Text style={[styles.h, styles.num]}>Elev</Text>
               <Text style={[styles.h, styles.num]}>Az</Text>
+              <Text style={[styles.h, styles.dist]}>km</Text>
             </View>
           </View>
         }
@@ -75,9 +85,10 @@ export default function Satellites() {
 function SatRow({ s }: { s: Satellite }) {
   const c = CONSTELLATIONS[s.constellation];
   const f = cn0Fraction(s.cn0);
+  const dist = satelliteDistanceKm(s);
   return (
     <View style={styles.row}>
-      <View style={[styles.sys, { width: 62 }]}>
+      <View style={[styles.sys, { width: 56 }]}>
         <View style={[styles.swatch, { backgroundColor: s.usedInFix ? c.color : colors.card, borderColor: c.color }]} />
         <Text style={[styles.cell, s.usedInFix && { fontWeight: '700' }]}>{c.short}</Text>
       </View>
@@ -91,6 +102,7 @@ function SatRow({ s }: { s: Satellite }) {
       </View>
       <Text style={[styles.cell, mono, styles.num]}>{s.elevation.toFixed(0)}°</Text>
       <Text style={[styles.cell, mono, styles.num]}>{s.azimuth.toFixed(0)}°</Text>
+      <Text style={[styles.cell, mono, styles.dist]}>{dist != null ? formatThousandsKm(dist) : '—'}</Text>
     </View>
   );
 }
@@ -108,7 +120,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 4 },
   sys: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cell: { fontSize: 13, color: colors.text },
-  num: { width: 38, textAlign: 'right' },
+  num: { width: 34, textAlign: 'right' },
+  dist: { width: 42, textAlign: 'right' },
   signal: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   sep: { height: 1, backgroundColor: colors.border },
 });

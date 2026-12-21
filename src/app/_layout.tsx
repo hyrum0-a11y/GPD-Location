@@ -34,6 +34,7 @@ export default function RootLayout() {
         <Stack.Screen name="satellites" options={{ title: 'Satellites', headerRight: () => <HelpButton topic="satellites" /> }} />
         <Stack.Screen name="towers" options={{ title: 'Cell towers', headerRight: () => <HelpButton topic="towers" /> }} />
         <Stack.Screen name="guide" options={{ title: 'How to read it' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
     </>
   );

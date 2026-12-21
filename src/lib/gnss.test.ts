@@ -49,3 +49,26 @@ test('dual-band satellites count once and get distinct keys', () => {
     { id: 'GALILEO', seen: 1, used: 0 },
   ]);
 });
+
+import { formatThousandsKm, orbitOf, satelliteDistanceKm, slantRangeKm, travelTimeMs } from './gnss.ts';
+
+test('slant range is the orbit height overhead and longer toward the horizon', () => {
+  assert.ok(Math.abs(slantRangeKm(90, 20180) - 20180) < 1e-6);
+  const horizon = slantRangeKm(0, 20180);
+  assert.ok(horizon > 25700 && horizon < 25800, `${horizon}`);
+  assert.ok(slantRangeKm(45, 20180) < horizon && slantRangeKm(45, 20180) > 20180);
+});
+
+test('orbits by system', () => {
+  assert.equal(orbitOf('GPS', 5).altitudeKm, 20180);
+  assert.equal(orbitOf('BEIDOU', 3).kind, 'GEO');
+  assert.equal(orbitOf('BEIDOU', 8).kind, 'IGSO');
+  assert.equal(orbitOf('BEIDOU', 25).kind, 'MEO');
+  assert.equal(orbitOf('SBAS', 131).kind, 'GEO');
+});
+
+test('distance helpers', () => {
+  assert.equal(satelliteDistanceKm(sat({ elevation: 0, azimuth: 0 })), null);
+  assert.equal(formatThousandsKm(20180), '20.2k');
+  assert.ok(Math.abs(travelTimeMs(20180) - 67.3) < 0.1);
+});
