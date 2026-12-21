@@ -72,6 +72,13 @@ export default function Home() {
             onPress={() => router.push('/towers')}
           />
         </View>
+        <Pressable onPress={() => router.push('/guide')} style={({ pressed }) => [styles.guide, pressed && styles.pressed]}>
+          <Text style={styles.guideIcon}>📖</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.tileTitle}>How to read it</Text>
+            <Text style={styles.tileSub}>What every number means, and what counts as a good signal</Text>
+          </View>
+        </Pressable>
         {gnss.gpsEnabled === false && (
           <Banner tone="warn" title="Location is off" body="Turn on Location in Android's quick settings to read satellites." />
         )}
@@ -115,5 +122,16 @@ const styles = StyleSheet.create({
   tileTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   tileValue: { fontSize: 28, fontWeight: '800', color: colors.primary },
   tileSub: { fontSize: 12, color: colors.muted },
+  guide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+  },
+  guideIcon: { fontSize: 26 },
   footer: { marginTop: 'auto', textAlign: 'center', color: colors.muted, fontSize: 12 },
 });
