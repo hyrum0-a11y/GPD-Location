@@ -1,6 +1,7 @@
 import { Linking, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { startActivityAsync } from 'expo-intent-launcher';
+import { buildFromTag, isNewer } from './updateMath';
 
 const REPO = 'hyrum0-a11y/gpd-location';
 
@@ -9,23 +10,18 @@ export const BUILD_NUMBER = Number(process.env.EXPO_PUBLIC_BUILD_NUMBER ?? 0) ||
 
 export type Update = { build: number; apkUrl: string; pageUrl: string };
 
-/** Parse "build-12" → 12. */
-export function buildFromTag(tag: string): number {
-  const m = /build-(\d+)/.exec(tag);
-  return m ? Number(m[1]) : 0;
-}
+export type UpdateCheck =
+  | { kind: 'current'; latest: number }
+  | { kind: 'available'; update: Update }
+  | { kind: 'error' };
 
-/**
- * Ask GitHub for the newest release. Works only while the repo is public;
- * any failure (private repo, offline, rate limit) just means "no update".
- */
-export async function checkForUpdate(): Promise<Update | null> {
-  if (!BUILD_NUMBER) return null;
+/** Ask GitHub for the newest release. Needs the repo to be public. */
+export async function checkForUpdate(): Promise<UpdateCheck> {
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
       headers: { Accept: 'application/vnd.github+json' },
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { kind: 'error' };
     const rel = (await res.json()) as {
       tag_name: string;
       html_url: string;
@@ -33,10 +29,10 @@ export async function checkForUpdate(): Promise<Update | null> {
     };
     const build = buildFromTag(rel.tag_name);
     const apk = rel.assets.find((a) => a.name.endsWith('.apk'));
-    if (!apk || build <= BUILD_NUMBER) return null;
-    return { build, apkUrl: apk.browser_download_url, pageUrl: rel.html_url };
+    if (!apk || !isNewer(build, BUILD_NUMBER)) return { kind: 'current', latest: build };
+    return { kind: 'available', update: { build, apkUrl: apk.browser_download_url, pageUrl: rel.html_url } };
   } catch {
-    return null;
+    return { kind: 'error' };
   }
 }
 
