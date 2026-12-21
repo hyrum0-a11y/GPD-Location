@@ -71,3 +71,61 @@ export function countByConstellation(sats: Satellite[]): ConstellationCount[] {
     .map(([id, set]) => ({ id, seen: set.size, used: used.get(id)?.size ?? 0 }))
     .sort((a, b) => b.used - a.used || b.seen - a.seen);
 }
+
+const EARTH_RADIUS_KM = 6371;
+const GEO_ALT_KM = 35786;
+
+export type Orbit = { kind: 'MEO' | 'IGSO' | 'GEO'; altitudeKm: number };
+
+/** BeiDou satellites in geostationary and inclined-geosynchronous orbits; the rest are MEO. */
+const BDS_GEO = new Set([1, 2, 3, 4, 5, 59, 60, 61, 62, 63]);
+const BDS_IGSO = new Set([6, 7, 8, 9, 10, 13, 16, 31, 38, 39, 40, 56]);
+
+/** Nominal orbit height above the Earth's surface for a satellite. */
+export function orbitOf(c: ConstellationId, svid: number): Orbit {
+  switch (c) {
+    case 'GPS':
+      return { kind: 'MEO', altitudeKm: 20180 };
+    case 'GLONASS':
+      return { kind: 'MEO', altitudeKm: 19130 };
+    case 'GALILEO':
+      return { kind: 'MEO', altitudeKm: 23222 };
+    case 'BEIDOU':
+      if (BDS_GEO.has(svid)) return { kind: 'GEO', altitudeKm: GEO_ALT_KM };
+      if (BDS_IGSO.has(svid)) return { kind: 'IGSO', altitudeKm: GEO_ALT_KM };
+      return { kind: 'MEO', altitudeKm: 21528 };
+    case 'QZSS':
+    case 'IRNSS':
+      return { kind: 'IGSO', altitudeKm: GEO_ALT_KM };
+    default:
+      return { kind: 'GEO', altitudeKm: GEO_ALT_KM };
+  }
+}
+
+/**
+ * Straight-line distance from you to a satellite, in km, from its orbit height and how high
+ * it sits in your sky. Overhead it equals the orbit height; near the horizon it's ~25% more.
+ * Accurate to about 1–2% (real orbits aren't perfect circles).
+ */
+export function slantRangeKm(elevationDeg: number, altitudeKm: number): number {
+  const e = (Math.max(0, Math.min(90, elevationDeg)) * Math.PI) / 180;
+  const r = EARTH_RADIUS_KM;
+  const R = r + altitudeKm;
+  return Math.sqrt(R * R - (r * Math.cos(e)) ** 2) - r * Math.sin(e);
+}
+
+/** Satellite distance in km, or null when its position in the sky isn't known yet. */
+export function satelliteDistanceKm(s: Satellite): number | null {
+  if (s.elevation <= 0 && s.azimuth <= 0) return null;
+  return slantRangeKm(s.elevation, orbitOf(s.constellation, s.svid).altitudeKm);
+}
+
+/** "20.4k" style label for a distance in km, to fit a narrow column. */
+export function formatThousandsKm(km: number): string {
+  return `${(km / 1000).toFixed(1)}k`;
+}
+
+/** Time for the signal to reach you, in milliseconds. */
+export function travelTimeMs(km: number): number {
+  return (km / 299792.458) * 1000;
+}

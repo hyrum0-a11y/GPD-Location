@@ -27,7 +27,12 @@ export default function Home() {
       )}
 
       <View style={styles.hero}>
-        <Text style={styles.heroKicker}>GPD LOCATION</Text>
+        <View style={styles.heroTop}>
+          <Text style={styles.heroKicker}>GPD LOCATION</Text>
+          <Pressable onPress={() => router.push('/settings')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Settings">
+            <Text style={styles.gear}>⚙️</Text>
+          </Pressable>
+        </View>
         <Text style={styles.heroTitle}>{fix ? `${fix.latitude.toFixed(5)}, ${fix.longitude.toFixed(5)}` : 'Searching…'}</Text>
         <Text style={styles.heroMeta}>
           {fix ? `±${fix.accuracy.toFixed(0)} m · ${used} of ${sats.length} satellites in fix` : `${sats.length} satellites visible`}
@@ -87,6 +92,8 @@ const styles = StyleSheet.create({
   wrap: { padding: 16, gap: 14, paddingBottom: 36 },
   pressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
   hero: { backgroundColor: colors.primary, borderRadius: 20, padding: 22, gap: 8 },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  gear: { fontSize: 20 },
   heroKicker: { color: '#C9D6EA', fontSize: 12, fontWeight: '700', letterSpacing: 2 },
   heroTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] },
   heroMeta: { color: '#C9D6EA', fontSize: 13 },
