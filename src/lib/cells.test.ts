@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detailRows, distanceFromTA, formatDistance, lteParts, sortTowers } from './cells.ts';
+import { detailRows, distanceFromTA, formatDistance, lteParts, measuredTimingDistance, sortTowers, timingDistanceLabel } from './cells.ts';
 import type { Tower } from '../../modules/gnss-cell/types.ts';
 
 const tower = (o: Partial<Tower>): Tower => ({
@@ -34,4 +34,13 @@ test('formatting', () => {
     ['Bandwidth', '20 MHz'],
     ['Tower lat', '40.12346°'],
   ]);
+});
+
+test('a zero timing advance is never shown as 0 m', () => {
+  assert.equal(timingDistanceLabel(tower({ timingAdvance: 0 })), 'under 78 m, or not measured');
+  assert.equal(timingDistanceLabel(tower({ tech: 'GSM', timingAdvance: 0 })), 'under 554 m, or not measured');
+  assert.equal(timingDistanceLabel(tower({ timingAdvance: 10 })), '~781 m');
+  assert.equal(timingDistanceLabel(tower({})), null);
+  assert.equal(measuredTimingDistance(tower({ timingAdvance: 0 })), null);
+  assert.equal(measuredTimingDistance(tower({ timingAdvance: 10 })), 781);
 });

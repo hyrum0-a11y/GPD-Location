@@ -5,7 +5,7 @@ import { Gate } from '../components/Gate';
 import { ProgressBar } from '../components/ProgressBar';
 import { TowerRadar, type RadarPoint } from '../components/TowerRadar';
 import { Card, colors, mono, Reading, signalColor } from '../components/ui';
-import { detailRows, distanceFromTA, formatDistance, levelFraction, lteParts, sortTowers, TECH_NAMES, towerKey } from '../lib/cells';
+import { detailRows, levelFraction, lteParts, measuredTimingDistance, sortTowers, TECH_NAMES, timingDistanceLabel, towerKey } from '../lib/cells';
 import { bearingDeg, compassPoint, distanceM, formatMeters, type LatLon } from '../lib/geo';
 import { useCells, useGnss, usePermission } from '../lib/sensors';
 import { useApiKey, useTowerPlaces, type TowerPlace } from '../lib/towerLookup';
@@ -39,7 +39,7 @@ export default function Towers() {
     points.push({ key: spot, distance: w.distance, bearing: w.bearing, color: signalColor(levelFraction(t.level)), label: `${i + 1}`, serving: t.registered });
   });
   const serving = towers.find((t) => t.registered);
-  const taRing = serving ? distanceFromTA(serving) : null;
+  const taRing = serving ? measuredTimingDistance(serving) : null;
 
   return (
     <Gate permitted={permitted} onRequest={request}>
@@ -110,7 +110,7 @@ function placeText(p: TowerPlace, w: Where): string {
 
 function TowerCard({ t, n, place, where }: { t: Tower; n: number; place: TowerPlace; where: Where }) {
   const f = levelFraction(t.level);
-  const dist = distanceFromTA(t);
+  const timing = timingDistanceLabel(t);
   const parts = t.tech === 'LTE' ? lteParts(t.cellId) : null;
   const fix = place.fix;
   return (
@@ -137,7 +137,7 @@ function TowerCard({ t, n, place, where }: { t: Tower; n: number; place: TowerPl
       {t.pci != null && <Reading label="PCI / PSC" value={`${t.pci}`} />}
       {t.channel != null && <Reading label="Channel" value={`${t.channel}`} />}
       {t.bands.length > 0 && <Reading label="Band" value={t.bands.join(', ')} />}
-      {dist != null && <Reading label="Est. distance" value={formatDistance(dist)} />}
+      {timing != null && <Reading label="Timing distance" value={timing} />}
       {detailRows(t)
         .filter(([k]) => !k.startsWith('Tower'))
         .map(([k, v]) => (

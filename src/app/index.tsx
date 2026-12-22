@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Gate } from '../components/Gate';
 import { UpdateCard, useUpdateCheck } from '../components/UpdateCard';
 import { Banner, colors } from '../components/ui';
-import { formatDistance, distanceFromTA, sortTowers, TECH_NAMES } from '../lib/cells';
+import { formatDistance, measuredTimingDistance, sortTowers, TECH_NAMES } from '../lib/cells';
 import { useCells, useGnss, usePermission } from '../lib/sensors';
 
 export default function Home() {
@@ -18,7 +18,7 @@ export default function Home() {
   const used = sats.filter((s) => s.usedInFix).length;
   const fix = gnss.fix;
   const serving = sortTowers(cells.towers ?? [])[0];
-  const dist = serving ? distanceFromTA(serving) : null;
+  const dist = serving ? measuredTimingDistance(serving) : null;
 
   return (
     <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: insets.top + 12, flexGrow: 1 }]}>

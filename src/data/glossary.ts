@@ -194,10 +194,10 @@ export const GLOSSARY: Record<Topic, { title: string; intro: string; terms: Term
         what: 'The frequency band, for example LTE band 2 (1900 MHz), 12 (700 MHz) or n41 (2.5 GHz). Low bands reach farther and go through walls. High bands are faster but shorter range.',
       },
       {
-        term: 'Est. distance',
+        term: 'Timing distance',
         aka: 'Timing advance',
-        what: 'A rough distance to the serving tower, worked out from how early the network tells your phone to transmit. It is usually shown only for the serving cell.',
-        read: 'LTE steps are about 78 m and GSM steps about 550 m, so treat it as a rough figure. Reflections can make it read longer than the straight-line distance.',
+        what: 'A rough distance to the serving tower, worked out from how early the network tells your phone to transmit. It is measured by the network, separately from the Tower location, so the two can disagree. It is usually shown only for the serving cell.',
+        read: 'LTE steps are about 78 m and GSM steps about 550 m, so treat it as a rough figure. Reflections can make it read longer than the straight-line distance. A reading of 0 shows as "under 78 m, or not measured": many phones report 0 while idle, when the network has not measured it.',
       },
       {
         term: 'Tower location',
