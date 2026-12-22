@@ -60,3 +60,11 @@ export type CellEvent = {
   time?: number;
   error?: string;
 };
+
+export type HeadingEvent = {
+  /** Degrees clockwise from magnetic north that the phone is pointing. */
+  magnetic?: number;
+  /** Android sensor accuracy: 0 unreliable, 1 low, 2 medium, 3 high, -1 not reported. */
+  accuracy?: number;
+  error?: string;
+};

@@ -58,3 +58,12 @@ test('declination formatting', () => {
   assert.equal(formatDeclination(11.24), '11.2° E');
   assert.equal(formatDeclination(-3.45), '3.5° W');
 });
+
+import { trueHeading } from './geo.ts';
+
+test('true heading adds declination and wraps', () => {
+  assert.equal(trueHeading(10, -6.2).toFixed(1), '3.8');
+  assert.equal(trueHeading(2, -6), 356);
+  assert.equal(trueHeading(355, 10), 5);
+  assert.equal(trueHeading(90, null), 90);
+});

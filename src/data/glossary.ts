@@ -110,6 +110,11 @@ export const GLOSSARY: Record<Topic, { title: string; intro: string; terms: Term
         what: 'The radio technology the cell uses. NR is 5G, LTE is 4G, WCDMA is 3G and GSM is 2G.',
       },
       {
+        term: 'Signal history',
+        what: "A line chart on each card of that cell's main signal number (dBm) over the last 10 minutes, recorded while the app is open. The latest reading is labelled at the right end; touch and drag across the chart to read any earlier point.",
+        read: 'Dips show where reception drops as you move around. A gap in the line means the app was closed or the cell was not heard for a while. History starts fresh each time the app starts.',
+      },
+      {
         term: 'Signal bar',
         aka: 'Level 0–4',
         what: "Android's own 0 to 4 rating of the signal, the same one behind the bars in your status bar. Green is strong, amber is usable, red is weak.",
@@ -201,7 +206,7 @@ export const GLOSSARY: Record<Topic, { title: string; intro: string; terms: Term
       },
       {
         term: 'Tower location',
-        what: 'Where the cell is, as distance and compass direction from you. Your phone only knows cell IDs, so the app looks each ID up in OpenCelliD, a free crowd-sourced database (add a token in Settings). The radar at the top shows the same towers around you, with true north up. The red dotted MN line points to magnetic north, where a compass needle points; the angle between them (declination) comes from the World Magnetic Model built into Android.',
+        what: 'Where the cell is, as distance and compass direction from you. Your phone only knows cell IDs, so the app looks each ID up in OpenCelliD, a free crowd-sourced database (add a token in Settings). The radar at the top shows the same towers around you. It turns with your phone like a compass, so the top is the way the phone points and the towers line up with the real world ("Facing 47°" is your heading from true north). N and the grey dotted line mark true north. The red dotted MN line points to magnetic north, where a compass needle points; the angle between them (declination) comes from the World Magnetic Model built into Android. Metal, magnets and phone cases can throw the compass off; moving the phone in a figure 8 recalibrates it.',
         read: 'Database positions are averaged from where people\'s phones heard the cell, so they are often a few hundred metres off and can sit between you and the real tower. The ± figure is how spread out those reports were. Cells with the same position are sectors on one tower.',
       },
       {
