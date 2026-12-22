@@ -6,8 +6,8 @@ import { ProgressBar } from '../components/ProgressBar';
 import { TowerRadar, type RadarPoint } from '../components/TowerRadar';
 import { Card, colors, mono, Reading, signalColor } from '../components/ui';
 import { detailRows, levelFraction, lteParts, measuredTimingDistance, sortTowers, TECH_NAMES, timingDistanceLabel, towerKey } from '../lib/cells';
-import { bearingDeg, compassPoint, distanceM, formatMeters, type LatLon } from '../lib/geo';
-import { useCells, useGnss, usePermission } from '../lib/sensors';
+import { bearingDeg, compassPoint, distanceM, formatDeclination, formatMeters, type LatLon } from '../lib/geo';
+import { useCells, useDeclination, useGnss, usePermission } from '../lib/sensors';
 import { useApiKey, useTowerPlaces, type TowerPlace } from '../lib/towerLookup';
 
 type Where = { distance: number; bearing: number } | null;
@@ -16,6 +16,7 @@ export default function Towers() {
   const [permitted, request] = usePermission();
   const cells = useCells(!!permitted);
   const gnss = useGnss(!!permitted);
+  const decl = useDeclination(gnss.fix);
   const { key } = useApiKey();
   const { width } = useWindowDimensions();
   const towers = sortTowers(cells.towers ?? []);
@@ -56,30 +57,25 @@ export default function Towers() {
                 <Text style={{ color: colors.bad }}>{cells.error === 'permission' ? 'Location permission is missing.' : cells.error}</Text>
               )}
             </View>
-            {!key ? (
-              <Pressable onPress={() => router.push('/settings')} style={({ pressed }) => [styles.setup, pressed && { opacity: 0.75 }]}>
-                <Text style={styles.setupTitle}>📍 See where the towers are</Text>
-                <Text style={styles.setupBody}>Add a free OpenCelliD token in Settings to look up tower locations and show them around you.</Text>
-              </Pressable>
-            ) : (
-              <Card style={{ gap: 8 }}>
-                <Text style={styles.cardTitle}>Towers around you</Text>
-                {me ? (
-                  points.length ? (
-                    <TowerRadar points={points} size={Math.min(width - 64, 340)} ringM={taRing} />
-                  ) : (
-                    <Text style={styles.muted}>No tower locations yet. They appear as the database answers.</Text>
-                  )
-                ) : (
-                  <Text style={styles.muted}>Waiting for your GPS position…</Text>
-                )}
-                <Text style={styles.muted}>
-                  You are the blue dot, north is up. Numbers match the cards below; the outlined dot is your serving cell.
-                  {taRing != null ? ' The dashed ring is the distance timing advance gives for the serving cell.' : ''} Positions are
-                  OpenCelliD estimates, often a few hundred metres off.
-                </Text>
-              </Card>
-            )}
+            <Card style={{ gap: 8 }}>
+              <Text style={styles.cardTitle}>Towers around you</Text>
+              <TowerRadar points={points} size={Math.min(width - 64, 340)} ringM={taRing} magneticNorth={decl} />
+              {!me && <Text style={styles.status}>Waiting for your GPS position… towers are placed once you have a fix.</Text>}
+              {me && key && !points.length && <Text style={styles.status}>No tower locations yet. They appear as the database answers.</Text>}
+              {!key && (
+                <Pressable onPress={() => router.push('/settings')} style={({ pressed }) => [styles.setup, pressed && { opacity: 0.75 }]}>
+                  <Text style={styles.setupTitle}>📍 Put the towers on this map</Text>
+                  <Text style={styles.setupBody}>Add a free OpenCelliD token in Settings to look up where each tower is.</Text>
+                </Pressable>
+              )}
+              <Text style={styles.muted}>
+                You are the blue dot. True north is up
+                {decl != null ? `; the red dotted line (MN) is magnetic north, ${formatDeclination(decl)} of true north here` : ''}. Numbers match the
+                cards below; the outlined dot is your serving cell.
+                {taRing != null ? ' The dashed ring is the distance timing advance gives for the serving cell.' : ''} Tower positions are
+                OpenCelliD estimates, often a few hundred metres off.
+              </Text>
+            </Card>
           </View>
         }
         renderItem={({ item, index }) => <TowerCard t={item} n={index + 1} place={places[index]} where={where[index]} />}
@@ -159,6 +155,7 @@ const styles = StyleSheet.create({
   wrap: { padding: 16, gap: 12, paddingBottom: 36 },
   operator: { fontSize: 20, fontWeight: '800', color: colors.text },
   muted: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  status: { color: colors.text, fontSize: 14, textAlign: 'center' },
   cardTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
   setup: { backgroundColor: '#E8F0FA', borderColor: '#A9C3E6', borderWidth: 1, borderRadius: 14, padding: 14, gap: 4 },
   setupTitle: { fontSize: 16, fontWeight: '700', color: colors.primary },

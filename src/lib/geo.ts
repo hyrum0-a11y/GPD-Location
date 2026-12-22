@@ -46,3 +46,8 @@ export function radarXY(distance: number, bearing: number, radius: number): { x:
   const b = rad(bearing);
   return { x: r * Math.sin(b), y: -r * Math.cos(b) };
 }
+
+/** "11.2° E" / "3.4° W" for a declination. */
+export function formatDeclination(d: number): string {
+  return `${Math.abs(d).toFixed(1)}° ${d >= 0 ? 'E' : 'W'}`;
+}

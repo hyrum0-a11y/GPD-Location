@@ -49,3 +49,25 @@ export function usePermission(): [boolean | null, () => Promise<void>] {
   }, []);
   return [ok, async () => setOk(await requestLocationPermission())];
 }
+
+/**
+ * Magnetic declination at a position: how far magnetic north is from true north, east positive.
+ * Rounded to ~1 km of movement so it isn't recomputed on every GPS update.
+ */
+export function useDeclination(fix: { latitude: number; longitude: number; altitude: number | null } | null | undefined): number | null {
+  const lat = fix ? Math.round(fix.latitude * 100) / 100 : null;
+  const lon = fix ? Math.round(fix.longitude * 100) / 100 : null;
+  const alt = fix?.altitude ?? 0;
+  const [d, setD] = useState<number | null>(null);
+  useEffect(() => {
+    if (lat == null || lon == null || !GnssCell) return;
+    try {
+      setD(GnssCell.declination(lat, lon, alt));
+    } catch {
+      setD(null);
+    }
+    // altitude barely matters; don't recompute for it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lat, lon]);
+  return d;
+}
