@@ -51,3 +51,10 @@ test('cache refresh rules', () => {
   assert.equal(needsLookup({ status: 'missing', at: now - 1000 }, now), false);
   assert.equal(needsLookup({ status: 'missing', at: 0 }, now), true);
 });
+
+import { formatDeclination } from './geo.ts';
+
+test('declination formatting', () => {
+  assert.equal(formatDeclination(11.24), '11.2° E');
+  assert.equal(formatDeclination(-3.45), '3.5° W');
+});

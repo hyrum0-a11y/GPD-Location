@@ -201,7 +201,7 @@ export const GLOSSARY: Record<Topic, { title: string; intro: string; terms: Term
       },
       {
         term: 'Tower location',
-        what: 'Where the cell is, as distance and compass direction from you. Your phone only knows cell IDs, so the app looks each ID up in OpenCelliD, a free crowd-sourced database (add a token in Settings). The radar at the top shows the same towers around you, north up.',
+        what: 'Where the cell is, as distance and compass direction from you. Your phone only knows cell IDs, so the app looks each ID up in OpenCelliD, a free crowd-sourced database (add a token in Settings). The radar at the top shows the same towers around you, with true north up. The red dotted MN line points to magnetic north, where a compass needle points; the angle between them (declination) comes from the World Magnetic Model built into Android.',
         read: 'Database positions are averaged from where people\'s phones heard the cell, so they are often a few hundred metres off and can sit between you and the real tower. The ± figure is how spread out those reports were. Cells with the same position are sectors on one tower.',
       },
       {

@@ -2,6 +2,7 @@ package expo.modules.gnsscell
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.hardware.GeomagneticField
 import android.location.GnssStatus
 import android.location.LocationListener
 import android.location.LocationManager
@@ -63,6 +64,11 @@ class GnssCellModule : Module() {
 
     Function("isGpsEnabled") {
       lm().isProviderEnabled(LocationManager.GPS_PROVIDER)
+    }
+
+    // Magnetic declination (degrees, east positive) from Android's built-in World Magnetic Model.
+    Function("declination") { lat: Double, lon: Double, altitudeM: Double ->
+      GeomagneticField(lat.toFloat(), lon.toFloat(), altitudeM.toFloat(), System.currentTimeMillis()).declination.toDouble()
     }
 
     Function("setCellInterval") { ms: Int ->
