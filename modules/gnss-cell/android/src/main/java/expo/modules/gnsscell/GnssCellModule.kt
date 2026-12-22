@@ -3,6 +3,10 @@ package expo.modules.gnsscell
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.GeomagneticField
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.location.GnssStatus
 import android.location.LocationListener
 import android.location.LocationManager
@@ -46,6 +50,15 @@ class GnssCellModule : Module() {
   private var lastFix: Map<String, Any?>? = null
   private var ttffMs: Int? = null
 
+  // ---- Compass ----
+  private var headingListener: SensorEventListener? = null
+  private var smoothSin = 0.0
+  private var smoothCos = 1.0
+  private var smoothed = false
+  private var lastHeadingSent = Double.NaN
+  private var lastHeadingAt = 0L
+  private var headingAccuracy = -1
+
   // ---- Cells ----
   private val executor = Executors.newSingleThreadExecutor()
   private var cellPollMs = 3000L
@@ -60,7 +73,7 @@ class GnssCellModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("GnssCell")
-    Events("onGnss", "onCells")
+    Events("onGnss", "onCells", "onHeading")
 
     Function("isGpsEnabled") {
       lm().isProviderEnabled(LocationManager.GPS_PROVIDER)
@@ -77,11 +90,13 @@ class GnssCellModule : Module() {
 
     OnStartObserving("onGnss") { main.post { startGnss() } }
     OnStopObserving("onGnss") { main.post { stopGnss() } }
+    OnStartObserving("onHeading") { main.post { startHeading() } }
+    OnStopObserving("onHeading") { main.post { stopHeading() } }
     OnStartObserving("onCells") { main.post { startCells() } }
     OnStopObserving("onCells") { main.post { stopCells() } }
 
     OnDestroy {
-      main.post { stopGnss(); stopCells() }
+      main.post { stopGnss(); stopCells(); stopHeading() }
     }
   }
 
@@ -169,6 +184,64 @@ class GnssCellModule : Module() {
     GnssStatus.CONSTELLATION_IRNSS -> "IRNSS"
     GnssStatus.CONSTELLATION_SBAS -> "SBAS"
     else -> "UNKNOWN"
+  }
+
+  // ---------------- Compass ----------------
+
+  private fun sm() = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+
+  /** Magnetic heading of the phone (where the top edge, or the back camera when held upright, points). */
+  private fun startHeading() {
+    if (headingListener != null) return
+    val sm = sm()
+    val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+    if (sensor == null) {
+      sendEvent("onHeading", mapOf("error" to "no-sensor"))
+      return
+    }
+    smoothed = false
+    val rot = FloatArray(9)
+    val remapped = FloatArray(9)
+    val orient = FloatArray(3)
+    val l = object : SensorEventListener {
+      override fun onSensorChanged(e: SensorEvent) {
+        SensorManager.getRotationMatrixFromVector(rot, e.values)
+        SensorManager.getOrientation(rot, orient)
+        // Held upright (screen facing you), use the direction the back of the phone faces.
+        if (kotlin.math.abs(orient[1]) > Math.toRadians(60.0)) {
+          SensorManager.remapCoordinateSystem(rot, SensorManager.AXIS_X, SensorManager.AXIS_Z, remapped)
+          SensorManager.getOrientation(remapped, orient)
+        }
+        val a = orient[0].toDouble()
+        // Low-pass on the unit circle so 359°→1° doesn't swing through 180°.
+        if (!smoothed) {
+          smoothSin = kotlin.math.sin(a); smoothCos = kotlin.math.cos(a); smoothed = true
+        } else {
+          smoothSin += 0.2 * (kotlin.math.sin(a) - smoothSin)
+          smoothCos += 0.2 * (kotlin.math.cos(a) - smoothCos)
+        }
+        val deg = (Math.toDegrees(kotlin.math.atan2(smoothSin, smoothCos)) + 360.0) % 360.0
+        val now = System.currentTimeMillis()
+        val diff = if (lastHeadingSent.isNaN()) 999.0 else kotlin.math.abs(((deg - lastHeadingSent + 540.0) % 360.0) - 180.0)
+        if (now - lastHeadingAt >= 80 && diff >= 1.0) {
+          lastHeadingSent = deg
+          lastHeadingAt = now
+          sendEvent("onHeading", mapOf("magnetic" to deg, "accuracy" to headingAccuracy))
+        }
+      }
+
+      override fun onAccuracyChanged(s: Sensor, accuracy: Int) {
+        headingAccuracy = accuracy
+      }
+    }
+    sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_UI, main)
+    headingListener = l
+  }
+
+  private fun stopHeading() {
+    headingListener?.let { sm().unregisterListener(it) }
+    headingListener = null
+    lastHeadingSent = Double.NaN
   }
 
   // ---------------- Cells ----------------

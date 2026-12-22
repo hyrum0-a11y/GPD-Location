@@ -51,3 +51,8 @@ export function radarXY(distance: number, bearing: number, radius: number): { x:
 export function formatDeclination(d: number): string {
   return `${Math.abs(d).toFixed(1)}° ${d >= 0 ? 'E' : 'W'}`;
 }
+
+/** Heading relative to true north, from a magnetic heading and the local declination (east positive). */
+export function trueHeading(magnetic: number, declination: number | null): number {
+  return (((magnetic + (declination ?? 0)) % 360) + 360) % 360;
+}

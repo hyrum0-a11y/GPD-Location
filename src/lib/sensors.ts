@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
-import GnssCell, { type CellEvent, type GnssEvent } from '../../modules/gnss-cell';
+import { addScan, type Sample } from './history';
+import GnssCell, { type CellEvent, type GnssEvent, type HeadingEvent } from '../../modules/gnss-cell';
 
 /** False on iPhone and web: those systems don't let apps read satellites or cell towers. */
 export const supported = Platform.OS === 'android' && GnssCell != null;
@@ -30,15 +31,44 @@ export function useGnss(enabled: boolean): GnssEvent {
   return state;
 }
 
+// Signal history for every cell heard while any screen is listening (kept in memory for this session).
+let history: Record<string, Sample[]> = {};
+let lastScan = 0;
+const historyListeners = new Set<() => void>();
+
+function record(e: CellEvent) {
+  // Several screens can listen at once; each scan is recorded once.
+  if (!e.towers || !e.time || e.time === lastScan) return;
+  lastScan = e.time;
+  history = addScan(history, e.towers, e.time);
+  historyListeners.forEach((l) => l());
+}
+
 /** Live cell list while the calling screen is mounted and `enabled`. */
 export function useCells(enabled: boolean): CellEvent {
   const [state, setState] = useState<CellEvent>({});
   useEffect(() => {
     if (!enabled || !GnssCell) return;
-    const sub = GnssCell.addListener('onCells', setState);
+    const sub = GnssCell.addListener('onCells', (e) => {
+      record(e);
+      setState(e);
+    });
     return () => sub.remove();
   }, [enabled]);
   return state;
+}
+
+/** Recorded signal samples per cell (see history.ts for keys), updated after each scan. */
+export function useSignalHistory(): Record<string, Sample[]> {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const l = () => force((n) => n + 1);
+    historyListeners.add(l);
+    return () => {
+      historyListeners.delete(l);
+    };
+  }, []);
+  return history;
 }
 
 /** Permission state for a screen: null while checking. */
@@ -70,4 +100,15 @@ export function useDeclination(fix: { latitude: number; longitude: number; altit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lat, lon]);
   return d;
+}
+
+/** Live compass heading while `enabled` (the sensor is off otherwise). */
+export function useHeading(enabled: boolean): HeadingEvent {
+  const [state, setState] = useState<HeadingEvent>({});
+  useEffect(() => {
+    if (!enabled || !GnssCell) return;
+    const sub = GnssCell.addListener('onHeading', setState);
+    return () => sub.remove();
+  }, [enabled]);
+  return state;
 }

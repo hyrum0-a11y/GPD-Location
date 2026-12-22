@@ -1,11 +1,12 @@
 import { NativeModule, requireOptionalNativeModule } from 'expo';
-import type { CellEvent, GnssEvent } from './types';
+import type { CellEvent, GnssEvent, HeadingEvent } from './types';
 
 export * from './types';
 
 type Events = {
   onGnss: (e: GnssEvent) => void;
   onCells: (e: CellEvent) => void;
+  onHeading: (e: HeadingEvent) => void;
 };
 
 declare class GnssCellModule extends NativeModule<Events> {

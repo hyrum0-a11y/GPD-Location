@@ -6,8 +6,10 @@ import { ProgressBar } from '../components/ProgressBar';
 import { TowerRadar, type RadarPoint } from '../components/TowerRadar';
 import { Card, colors, mono, Reading, signalColor } from '../components/ui';
 import { detailRows, levelFraction, lteParts, measuredTimingDistance, sortTowers, TECH_NAMES, timingDistanceLabel, towerKey } from '../lib/cells';
-import { bearingDeg, compassPoint, distanceM, formatDeclination, formatMeters, type LatLon } from '../lib/geo';
-import { useCells, useDeclination, useGnss, usePermission } from '../lib/sensors';
+import { bearingDeg, compassPoint, distanceM, formatDeclination, formatMeters, trueHeading, type LatLon } from '../lib/geo';
+import { useCells, useDeclination, useGnss, useHeading, usePermission, useSignalHistory } from '../lib/sensors';
+import { historyKey, type Sample } from '../lib/history';
+import { SignalChart } from '../components/SignalChart';
 import { useApiKey, useTowerPlaces, type TowerPlace } from '../lib/towerLookup';
 
 type Where = { distance: number; bearing: number } | null;
@@ -17,10 +19,13 @@ export default function Towers() {
   const cells = useCells(!!permitted);
   const gnss = useGnss(!!permitted);
   const decl = useDeclination(gnss.fix);
+  const compass = useHeading(!!permitted);
+  const heading = compass.magnetic != null ? trueHeading(compass.magnetic, decl) : null;
   const { key } = useApiKey();
   const { width } = useWindowDimensions();
   const towers = sortTowers(cells.towers ?? []);
   const places = useTowerPlaces(towers);
+  const history = useSignalHistory();
   const me: LatLon | null = gnss.fix ?? null;
   const time = cells.time ? new Date(cells.time).toLocaleTimeString() : '—';
 
@@ -59,7 +64,7 @@ export default function Towers() {
             </View>
             <Card style={{ gap: 8 }}>
               <Text style={styles.cardTitle}>Towers around you</Text>
-              <TowerRadar points={points} size={Math.min(width - 64, 340)} ringM={taRing} magneticNorth={decl} />
+              <TowerRadar points={points} size={Math.min(width - 64, 340)} ringM={taRing} magneticNorth={decl} heading={heading} />
               {!me && <Text style={styles.status}>Waiting for your GPS position… towers are placed once you have a fix.</Text>}
               {me && key && !points.length && <Text style={styles.status}>No tower locations yet. They appear as the database answers.</Text>}
               {!key && (
@@ -69,7 +74,10 @@ export default function Towers() {
                 </Pressable>
               )}
               <Text style={styles.muted}>
-                You are the blue dot. True north is up
+                You are the blue dot.{' '}
+                {heading != null
+                  ? 'The map turns with your phone, so the top is the way it points. Hold it flat for the steadiest reading. The grey dotted line and N are true north'
+                  : compass.error ? 'True north is up (no compass found on this phone)' : 'True north is up until the compass reads'}
                 {decl != null ? `; the red dotted line (MN) is magnetic north, ${formatDeclination(decl)} of true north here` : ''}. Numbers match the
                 cards below; the outlined dot is your serving cell.
                 {taRing != null ? ' The dashed ring is the distance timing advance gives for the serving cell.' : ''} Tower positions are
@@ -78,7 +86,9 @@ export default function Towers() {
             </Card>
           </View>
         }
-        renderItem={({ item, index }) => <TowerCard t={item} n={index + 1} place={places[index]} where={where[index]} />}
+        renderItem={({ item, index }) => (
+          <TowerCard t={item} n={index + 1} place={places[index]} where={where[index]} samples={history[historyKey(item)] ?? []} now={cells.time ?? Date.now()} />
+        )}
         ListEmptyComponent={
           cells.time ? <Text style={styles.muted}>No cells reported. Check the SIM and that airplane mode is off.</Text> : undefined
         }
@@ -104,7 +114,7 @@ function placeText(p: TowerPlace, w: Where): string {
   }
 }
 
-function TowerCard({ t, n, place, where }: { t: Tower; n: number; place: TowerPlace; where: Where }) {
+function TowerCard({ t, n, place, where, samples, now }: { t: Tower; n: number; place: TowerPlace; where: Where; samples: Sample[]; now: number }) {
   const f = levelFraction(t.level);
   const timing = timingDistanceLabel(t);
   const parts = t.tech === 'LTE' ? lteParts(t.cellId) : null;
@@ -124,6 +134,7 @@ function TowerCard({ t, n, place, where }: { t: Tower; n: number; place: TowerPl
         </View>
         <Text style={[styles.dbm, mono]}>{t.dbm != null ? `${t.dbm} dBm` : '—'}</Text>
       </View>
+      {samples.length > 1 && <SignalChart samples={samples} now={now} />}
       {place.state !== 'no-id' && <Reading label="Tower location" value={placeText(place, where)} />}
       {fix?.rangeM != null && <Reading label="Location accuracy" value={`±${formatMeters(fix.rangeM)}`} />}
       {(t.mcc || t.mnc) && <Reading label="MCC-MNC" value={`${t.mcc ?? '?'}-${t.mnc ?? '?'}`} />}
