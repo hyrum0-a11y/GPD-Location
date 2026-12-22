@@ -49,6 +49,27 @@ export function formatDistance(m: number): string {
   return m < 1000 ? `~${m} m` : `~${(m / 1000).toFixed(1)} km`;
 }
 
+/** Size of one timing-advance step in metres (NR reports microseconds: 1 µs ≈ 150 m). */
+const TA_STEP_M: Partial<Record<Tower['tech'], number>> = { LTE: 78, GSM: 554, NR: 150 };
+
+/**
+ * Timing-advance distance as text, or null when the phone reported none.
+ * A reading of 0 means "closer than one step", but many phones also report 0 when the
+ * network hasn't measured it (for example while the phone is idle), so it is never shown as 0 m.
+ */
+export function timingDistanceLabel(t: Tower): string | null {
+  const m = distanceFromTA(t);
+  if (m == null) return null;
+  if (m === 0) return `under ${TA_STEP_M[t.tech] ?? 80} m, or not measured`;
+  return formatDistance(m);
+}
+
+/** Timing-advance distance only when it is a real, non-zero reading (for the radar ring and home tile). */
+export function measuredTimingDistance(t: Tower): number | null {
+  const m = distanceFromTA(t);
+  return m != null && m > 0 ? m : null;
+}
+
 const DETAIL_LABELS: Record<string, [string, string]> = {
   rsrp: ['RSRP', 'dBm'],
   rsrq: ['RSRQ', 'dB'],
